@@ -1,0 +1,65 @@
+resources:
+  jobs:
+    dsv_migration_data:
+      name: "DSV Migration - Step 3 Data Migration"
+      parameters:
+        - name: inventory_path
+          default: ""
+        - name: checkpoint_base
+          default: ""
+        - name: dry_run
+          default: "false"
+      tasks:
+        - task_key: copy_landing_files
+          notebook_task:
+            notebook_path: ../src/migration/copy_landing_files.py
+            base_parameters:
+              inventory_path: "{{job.parameters.inventory_path}}"
+              checkpoint_base: "{{job.parameters.checkpoint_base}}"
+              dry_run: "{{job.parameters.dry_run}}"
+          environment_key: default
+        - task_key: deep_clone_tables
+          notebook_task:
+            notebook_path: ../src/migration/deep_clone_tables.py
+            base_parameters:
+              inventory_path: "{{job.parameters.inventory_path}}"
+              dry_run: "{{job.parameters.dry_run}}"
+          environment_key: default
+        - task_key: copy_kafka_checkpoint
+          notebook_task:
+            notebook_path: ../src/migration/copy_kafka_checkpoint.py
+            base_parameters:
+              inventory_path: "{{job.parameters.inventory_path}}"
+              dry_run: "{{job.parameters.dry_run}}"
+          environment_key: default
+        - task_key: validate_migration
+          depends_on:
+            - task_key: copy_landing_files
+            - task_key: deep_clone_tables
+            - task_key: copy_kafka_checkpoint
+          notebook_task:
+            notebook_path: ../src/migration/validate_migration.py
+            base_parameters:
+              inventory_path: "{{job.parameters.inventory_path}}"
+          environment_key: default
+      environments:
+        - environment_key: default
+          spec:
+            client: "4"
+
+    dsv_migration_cutover_validation:
+      name: "DSV Migration - Post-Cutover Validation"
+      parameters:
+        - name: inventory_path
+          default: ""
+      tasks:
+        - task_key: validate_cutover
+          notebook_task:
+            notebook_path: ../src/migration/validate_cutover.py
+            base_parameters:
+              inventory_path: "{{job.parameters.inventory_path}}"
+          environment_key: default
+      environments:
+        - environment_key: default
+          spec:
+            client: "4"

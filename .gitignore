@@ -1,0 +1,9 @@
+.venv/
+.databricks/
+.terraform/
+.cursor/
+.claude/
+__pycache__/
+*.pyc
+uv.lock
+.env

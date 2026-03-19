@@ -1,0 +1,33 @@
+[project]
+name = "dsv_migration_poc"
+version = "0.1.0"
+description = "DSV migration POC — Delta Clone, checkpoint migration, cutover validation"
+
+
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.4",
+    "databricks-labs-pytester",
+]
+unit-tests = [
+    "pyspark>=4.0.0,<5.0.0",
+]
+integration-tests = [
+    "databricks-connect==17.1.0",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[project.scripts]
+main = "dsv_migration_poc.main:main"

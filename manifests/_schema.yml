@@ -1,0 +1,44 @@
+# DSV Migration Manifest Schema
+# This defines the contract between solution teams and the migration platform.
+# Every solution must provide a tables.yml that conforms to this schema.
+
+# --- Required top-level keys ---
+
+solution_name: string         # Unique identifier (e.g., "sales_analytics")
+owner_team: string            # Contact email (e.g., "data-engineering@dsv.com")
+priority: integer             # Migration order (1=first, lower=earlier)
+solution_type: enum           # "spoke" or "hub" (spokes migrate first)
+
+source:
+  catalog: string             # Source Unity Catalog name
+  schema: string              # Source schema name
+  volume: string              # Source volume base path: /Volumes/<catalog>/<schema>
+
+target:
+  catalog: string             # Target Unity Catalog name
+  schema: string              # Target schema name
+  volume: string              # Target volume base path: /Volumes/<catalog>/<schema>
+
+# --- Tables to deep clone (required, at least one) ---
+
+tables:
+  - name: string              # Table name (without catalog.schema prefix)
+    table_type: EXTERNAL | MANAGED
+    format: DELTA
+    layer: bronze | silver | gold
+    clone_strategy: deep_clone
+    ingestion: kafka | autoloader | adf | none   # Optional metadata
+    storage_path: string            # Source ADLS path (EXTERNAL only)
+    target_storage_path: string     # Target ADLS path (EXTERNAL only)
+
+# --- Optional sections ---
+
+landing_zones:                # For solutions with file-based ingestion
+  - name: string              # Landing zone identifier
+    source_path: string       # Source volume/ADLS path
+    target_path: string       # Target volume/ADLS path
+
+kafka_checkpoints:            # For Kafka streaming solutions
+  - name: string              # Checkpoint identifier
+    source_path: string       # Relative path within source volume
+    target_path: string       # Relative path within target volume

@@ -1,0 +1,56 @@
+# Example Migration Manifest
+# Copy this file to manifests/<your_solution_name>/tables.yml and fill in your details.
+# See manifests/_schema.yml for the full field reference.
+
+solution_name: sales_analytics
+owner_team: sales-data-engineering@dsv.com
+priority: 10                  # Lower = migrated earlier. Spokes before hubs.
+solution_type: spoke          # "spoke" (consumer) or "hub" (producer)
+
+source:
+  catalog: sales_analytics_legacy
+  schema: main
+  volume: /Volumes/sales_analytics_legacy/main
+
+target:
+  catalog: sales_analytics
+  schema: main
+  volume: /Volumes/sales_analytics/main
+
+tables:
+  # EXTERNAL tables need both storage_path and target_storage_path
+  - name: bronze_orders
+    table_type: EXTERNAL
+    format: DELTA
+    layer: bronze
+    ingestion: kafka
+    clone_strategy: deep_clone
+    storage_path: abfss://deltalake@legacy.dfs.core.windows.net/sales/bronze_orders
+    target_storage_path: abfss://deltalake@secure.dfs.core.windows.net/sales/bronze_orders
+
+  - name: silver_orders
+    table_type: EXTERNAL
+    format: DELTA
+    layer: silver
+    clone_strategy: deep_clone
+    storage_path: abfss://deltalake@legacy.dfs.core.windows.net/sales/silver_orders
+    target_storage_path: abfss://deltalake@secure.dfs.core.windows.net/sales/silver_orders
+
+  # MANAGED tables don't need storage paths — Unity Catalog handles location
+  - name: silver_order_summary
+    table_type: MANAGED
+    format: DELTA
+    layer: silver
+    clone_strategy: deep_clone
+
+# Landing zones (optional) — for Autoloader / file-based ingestion
+landing_zones:
+  - name: order_events
+    source_path: /Volumes/sales_analytics_legacy/main/landing/order_events
+    target_path: /Volumes/sales_analytics/main/landing_active/order_events
+
+# Kafka checkpoints (optional) — for Structured Streaming with Kafka
+kafka_checkpoints:
+  - name: orders_bronze_checkpoint
+    source_path: checkpoints/orders_bronze
+    target_path: checkpoints/orders_bronze

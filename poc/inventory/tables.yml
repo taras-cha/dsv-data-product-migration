@@ -1,0 +1,68 @@
+# DSV Migration POC — Table Inventory
+# Source of truth for all tables and landing zones to be migrated.
+#
+# Used by downstream migration steps:
+#   - Step 3: Delta Deep Clone (data migration) + landing file copy
+#   - Step 4: Cutover (repoint jobs to new catalog)
+#   - Step 5: Validation (row count + schema checks)
+
+source:
+  catalog: taras
+  schema: dsv_poc
+  volume: /Volumes/taras/dsv_poc
+
+target:
+  catalog: taras_migrated
+  schema: dsv_poc
+  volume: /Volumes/taras_migrated/dsv_poc
+
+landing_zones:
+  # kafka_events → copied to active zone (POC-specific: embedded broker replays from files).
+  - name: kafka_events
+    source_path: /Volumes/taras/dsv_poc/landing/kafka_events
+    target_path: /Volumes/taras_migrated/dsv_poc/landing_active/kafka_events
+
+  # products → copied to archive zone (NOT the active zone).
+  # Historical files are preserved for audit/reprocessing, but the migrated Autoloader
+  # reads from landing_active/products (fresh checkpoint, only new post-cutover files).
+  - name: products
+    source_path: /Volumes/taras/dsv_poc/landing/products
+    target_path: /Volumes/taras_migrated/dsv_poc/landing_archive/products
+
+kafka_checkpoints:
+  - name: kafka_sales_bronze
+    source_path: checkpoints/kafka_sales_bronze
+    target_path: checkpoints/kafka_sales_bronze
+
+tables:
+  - name: bronze_sales_transactions
+    table_type: EXTERNAL
+    format: DELTA
+    layer: bronze
+    ingestion: kafka
+    kafka_topic: sales-events
+    clone_strategy: deep_clone
+    storage_path: abfss://deltalake@oneenvadls.dfs.core.windows.net/taras/dsv_source/bronze_sales_transactions
+    target_storage_path: abfss://deltalake@oneenvadls.dfs.core.windows.net/taras/dsv_target/bronze_sales_transactions
+
+  - name: silver_sales_transactions
+    table_type: EXTERNAL
+    format: DELTA
+    layer: silver
+    clone_strategy: deep_clone
+    storage_path: abfss://deltalake@oneenvadls.dfs.core.windows.net/taras/dsv_source/silver_sales_transactions
+    target_storage_path: abfss://deltalake@oneenvadls.dfs.core.windows.net/taras/dsv_target/silver_sales_transactions
+
+  - name: bronze_product_dim
+    table_type: EXTERNAL
+    format: DELTA
+    layer: bronze
+    clone_strategy: deep_clone
+    storage_path: abfss://deltalake@oneenvadls.dfs.core.windows.net/taras/dsv_source/bronze_product_dim
+    target_storage_path: abfss://deltalake@oneenvadls.dfs.core.windows.net/taras/dsv_target/bronze_product_dim
+
+  - name: silver_product_dim
+    table_type: MANAGED
+    format: DELTA
+    layer: silver
+    clone_strategy: deep_clone

@@ -1,0 +1,26 @@
+bundle:
+  name: dsv_migration_blueprint
+
+variables:
+  manifest_volume:
+    description: UC Volume path for solution manifests
+    default: ""
+
+targets:
+  dev:
+    default: true
+    workspace:
+      host: https://adb-984752964297111.11.azuredatabricks.net
+    presets:
+      name_prefix: "[BLUEPRINT] "
+    variables:
+      manifest_volume: /Volumes/platform/migration/manifests
+
+  prod:
+    workspace:
+      host: https://<production-workspace>.azuredatabricks.net
+    variables:
+      manifest_volume: /Volumes/platform/migration/manifests
+
+include:
+  - resources/*.yml

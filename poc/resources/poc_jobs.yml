@@ -1,0 +1,99 @@
+resources:
+  jobs:
+    dsv_migration_reset:
+      name: "DSV Migration - Reset Demo"
+      tasks:
+        - task_key: reset_demo
+          notebook_task:
+            notebook_path: ../src/helpers/reset_demo.py
+          environment_key: default
+      environments:
+        - environment_key: default
+          spec:
+            client: "1"
+
+    dsv_poc_seed_data:
+      name: "DSV POC - Seed Test Data"
+      parameters:
+        - name: sales_batch
+          default: "1"
+        - name: num_sales_records
+          default: "100"
+        - name: products_batch
+          default: "1"
+      tasks:
+        - task_key: generate_data
+          notebook_task:
+            notebook_path: ../src/helpers/generate_test_data.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              landing_base_path: ${var.landing_base_path}
+              checkpoint_base_path: ${var.checkpoint_base_path}
+              sales_batch: "{{job.parameters.sales_batch}}"
+              num_sales_records: "{{job.parameters.num_sales_records}}"
+              products_batch: "{{job.parameters.products_batch}}"
+          environment_key: default
+      environments:
+        - environment_key: default
+          spec:
+            client: "1"
+
+    dsv_poc_fact_sales:
+      name: "DSV POC - Fact Sales (Kafka)"
+      parameters:
+        - name: run_date
+          default: ""
+      tasks:
+        - task_key: bronze_ingest
+          existing_cluster_id: "0312-141155-306vgrz3"
+          notebook_task:
+            notebook_path: ../src/job1_fact/task1_bronze.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              landing_base_path: ${var.landing_base_path}
+              checkpoint_base_path: ${var.checkpoint_base_path}
+              external_storage_base: ${var.external_storage_base}
+        - task_key: silver_transform
+          depends_on:
+            - task_key: bronze_ingest
+          notebook_task:
+            notebook_path: ../src/job1_fact/task2_silver.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              external_storage_base: ${var.external_storage_base}
+              run_date: "{{job.parameters.run_date}}"
+          environment_key: default
+      environments:
+        - environment_key: default
+          spec:
+            client: "1"
+
+    dsv_poc_dim_product:
+      name: "DSV POC - Dim Product"
+      tasks:
+        - task_key: bronze_ingest
+          notebook_task:
+            notebook_path: ../src/job2_dim/task1_bronze.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              landing_base_path: ${var.landing_base_path}
+              checkpoint_base_path: ${var.checkpoint_base_path}
+              external_storage_base: ${var.external_storage_base}
+          environment_key: default
+        - task_key: silver_transform
+          depends_on:
+            - task_key: bronze_ingest
+          notebook_task:
+            notebook_path: ../src/job2_dim/task2_silver.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+          environment_key: default
+      environments:
+        - environment_key: default
+          spec:
+            client: "1"

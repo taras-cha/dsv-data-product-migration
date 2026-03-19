@@ -1,0 +1,43 @@
+bundle:
+  name: dsv_migration_poc
+
+variables:
+  catalog:
+    description: Unity Catalog name
+  schema:
+    description: Schema name
+  landing_base_path:
+    description: Base path for landing volumes
+  checkpoint_base_path:
+    description: Base path for streaming checkpoints
+  external_storage_base:
+    description: ADLS base path for external table storage
+
+targets:
+  dev:
+    default: true
+    workspace:
+      host: https://adb-984752964297111.11.azuredatabricks.net
+    presets:
+      name_prefix: "[DEV] "
+    variables:
+      catalog: taras
+      schema: dsv_poc
+      landing_base_path: /Volumes/taras/dsv_poc/landing
+      checkpoint_base_path: /Volumes/taras/dsv_poc/checkpoints
+      external_storage_base: "abfss://deltalake@oneenvadls.dfs.core.windows.net/taras/dsv_source"
+
+  dev-migrated:
+    workspace:
+      host: https://adb-984752964297111.11.azuredatabricks.net
+    presets:
+      name_prefix: "[MIGRATED] "
+    variables:
+      catalog: taras_migrated
+      schema: dsv_poc
+      landing_base_path: /Volumes/taras_migrated/dsv_poc/landing_active
+      checkpoint_base_path: /Volumes/taras_migrated/dsv_poc/checkpoints
+      external_storage_base: "abfss://deltalake@oneenvadls.dfs.core.windows.net/taras/dsv_target"
+
+include:
+  - resources/*.yml
